@@ -1,0 +1,11 @@
+gradio
+pydantic
+python-dotenv
+pydub
+audioop-lts
+numpy
+requests
+matplotlib
+pytest
+google-genai
+anthropic
