@@ -105,7 +105,8 @@ def _structured_once(model: str, system: str, user: str, schema):
         if r.parsed_output is None:
             raise RuntimeError(f"{model} returned no parsable output")
         return r.parsed_output
-    r = gemini_client(model_key(model)).models.generate_content(
+    client = gemini_client(model_key(model))  # keep a reference: the SDK closes the client when it is garbage-collected
+    r = client.models.generate_content(
         model=model, contents=user,
         config={"system_instruction": system, "response_mime_type": "application/json", "response_schema": schema},
     )

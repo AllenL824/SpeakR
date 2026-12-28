@@ -1,3 +1,6 @@
+import weakref
+from types import SimpleNamespace
+
 import pytest
 
 from speakr import config, llm
@@ -97,3 +100,26 @@ def test_instruction_counts_are_not_measurements():
     from speakr.coach import answer_grounded
     assert answer_grounded("Repeat 'strikes' 3 times, then rest for a breath.", [], METRICS)
     assert not answer_grounded("You had 7 long pauses.", [], METRICS)
+
+
+class ClosingClient:
+    """Like the real Gemini client, it closes when nothing refers to it any more."""
+
+    def __init__(self):
+        self.models = SimpleNamespace(generate_content=self._generate(state := {"open": True}))
+        self._finalizer = weakref.finalize(self, state.update, open=False)
+
+    @staticmethod
+    def _generate(state):
+        def generate_content(**kwargs):
+            assert state["open"], "client was closed before the request"
+            return SimpleNamespace(parsed="parsed", text="answer")
+        return generate_content
+
+
+def test_gemini_client_stays_open_during_request(monkeypatch):
+    from speakr import coach
+    monkeypatch.setattr(llm, "gemini_client", lambda key: ClosingClient())
+    monkeypatch.setattr(coach, "gemini_client", lambda key: ClosingClient())
+    assert llm._structured_once("gemini-x", "system", "user", None) == "parsed"
+    assert coach._ask_gemini("gemini-x", "question", [], []) == "answer"

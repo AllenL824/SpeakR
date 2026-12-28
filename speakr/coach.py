@@ -166,7 +166,8 @@ def _ask_gemini(model: str, question: str, history: list, tools) -> str:
     cfg = types.GenerateContentConfig(
         system_instruction=COACH_PROMPT, tools=tools,
         automatic_function_calling=types.AutomaticFunctionCallingConfig(maximum_remote_calls=6))
-    r = gemini_client(model_key(model)).models.generate_content(model=model, contents=contents, config=cfg)
+    client = gemini_client(model_key(model))  # keep a reference: the SDK closes the client when it is garbage-collected
+    r = client.models.generate_content(model=model, contents=contents, config=cfg)
     if not r.text:
         raise RuntimeError(f"{model} returned no text")
     return r.text.strip()
